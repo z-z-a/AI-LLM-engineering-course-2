@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lecture 1: Intro to LLM · AI Engineering, Cohort 2</title>
+<style>
+  :root{
+    --bg:#0a1e33; --bg-panel:#0f2a45; --ink:#eaf2fb; --ink-dim:#a3bdd6;
+    --accent:#ff9a5c; --accent-2:#5fd9c4;
+    --line:rgba(234,242,251,.20); --line-soft:rgba(234,242,251,.10); --grid:rgba(234,242,251,.07);
+    --chip-bg:rgba(234,242,251,.06); --stamp-bg:rgba(255,154,92,.08); --teal-bg:rgba(95,217,196,.10);
+    --display:"Futura","Century Gothic","Avenir Next","Segoe UI",Helvetica,Arial,sans-serif;
+    --body:Georgia,"Iowan Old Style","Palatino Linotype","Times New Roman",serif;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--body)}
+  .grid-bg{position:fixed;inset:0;pointer-events:none;
+    background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:44px 44px}
+  .grid-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 90% 70% at 50% 0%,transparent 40%,var(--bg) 100%)}
+
+  /* The stage is always 1280x720 and scales to the screen, so every projector shows the same layout. */
+  #stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:0 0}
+  .slide{position:absolute;inset:0;padding:30px 72px 64px;display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .3s ease}
+  .slide.active{opacity:1;visibility:visible}
+  .head{display:flex;justify-content:space-between;border-bottom:1px solid var(--line-soft);padding-bottom:10px;margin-bottom:22px;
+    font:14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim)}
+  .main{flex:1;min-height:0;display:flex;flex-direction:column}
+  .kicker{font:600 16px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+  h1,h2,h3{margin:0;font-family:var(--display);font-weight:600;text-wrap:balance}
+  h2{text-transform:uppercase;font-size:43px;line-height:1.08;margin-bottom:22px}
+  h3{font-size:23px;line-height:1.25;margin-bottom:10px}
+  p{margin:0}
+  .lede{font-size:23px;line-height:1.5;color:var(--ink-dim);margin-bottom:20px;max-width:1060px}
+  b,strong{color:var(--accent);font-weight:700}
+  .t{color:var(--accent-2)} .dim{color:var(--ink-dim)}
+  code{font-family:var(--mono);font-size:.86em;background:var(--chip-bg);border:1px solid var(--line-soft);padding:.08em .38em;border-radius:2px}
+
+  ul.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+  ul.list li{position:relative;padding-left:30px;font-size:24px;line-height:1.42}
+  ul.list li::before{content:"";position:absolute;left:2px;top:.52em;width:11px;height:11px;border:2px solid var(--accent)}
+  ul.list.sm{gap:9px} ul.list.sm li{font-size:20px;padding-left:26px} ul.list.sm li::before{width:9px;height:9px}
+
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:stretch}
+  .cols.wide-l{grid-template-columns:1.35fr 1fr} .cols.wide-r{grid-template-columns:1fr 1.35fr}
+  .three{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .four{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .panel{background:var(--bg-panel);border:1px solid var(--line);padding:20px 22px;font-size:20px;line-height:1.48}
+  .panel.hot{border-color:var(--accent);background:var(--stamp-bg)} .panel.cool{border-color:var(--accent-2);background:var(--teal-bg)}
+  .panel .tag{display:block;font:600 14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+  .panel.cool .tag{color:var(--accent-2)}
+  .take{margin-top:auto;border:1.5px solid var(--accent);background:var(--stamp-bg);padding:14px 20px;font-size:22px;line-height:1.42}
+
+  pre{margin:0;background:#071727;border:1px solid var(--line);padding:18px 22px;font:18px/1.52 var(--mono);white-space:pre;overflow:hidden}
+  .k{color:#ff9a5c}.s{color:#5fd9c4}.c{color:#8fa9c2;font-style:italic}.n{color:#ffd479}
+
+  table{border-collapse:collapse;width:100%;font-size:21px}
+  th,td{border:1px solid var(--line);padding:10px 16px;text-align:left}
+  th{font:600 15px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);background:var(--bg-panel)}
+  td.r,th.r{text-align:right;font-family:var(--mono);font-size:19px} th.r{font-size:15px}
+
+  /* title + section slides */
+  .title h1{font-size:104px;line-height:1.02;text-transform:uppercase}
+  .title .main,.section .main,.break .main{justify-content:center}
+  .title .meta{display:flex;gap:32px;font:18px var(--mono);color:var(--ink-dim);border-top:1px solid var(--line-soft);padding-top:18px;margin-top:30px}
+  .section h2,.break h2{font-size:70px;margin-bottom:16px;max-width:880px}
+  .ghost{position:absolute;right:60px;top:130px;font:700 400px/1 var(--display);color:transparent;-webkit-text-stroke:2px var(--line);pointer-events:none}
+
+  /* course map */
+  .card{background:var(--bg-panel);border:1px solid var(--line);padding:16px 18px;min-height:178px;display:flex;flex-direction:column}
+  .card .no{font:600 17px var(--mono);color:var(--accent)} .card h3{font-size:22px;margin:6px 0 0}
+  .card .do{margin-top:auto;padding-top:8px;border-top:1px solid var(--line-soft);font-size:17px;color:var(--ink-dim)}
+  .card.now{border:2px solid var(--accent);background:var(--stamp-bg)}
+  .layers{display:flex;flex-direction:column;gap:7px}
+  .layer{display:flex;align-items:center;gap:18px;background:var(--bg-panel);border:1px solid var(--line);padding:9px 18px;font-size:20px}
+  .layer .no{font:16px var(--mono);color:var(--ink-dim);width:84px} .layer .tg{margin-left:auto;font:16px var(--mono);color:var(--ink-dim)}
+  .layer.now{border:2px solid var(--accent);background:var(--stamp-bg)}
+
+  /* timeline */
+  .tl{display:grid;grid-template-columns:repeat(6,1fr);margin-top:26px;border-top:2px solid var(--accent-2)}
+  .tl div{position:relative;padding:26px 16px 0 0;font-size:19px;line-height:1.42}
+  .tl div::before{content:"";position:absolute;top:-8px;left:0;width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid var(--accent-2)}
+  .tl .y{display:block;font:600 25px var(--mono);color:var(--accent)} .tl h3{font-size:21px;margin:4px 0 6px}
+
+  /* bars */
+  .bars{display:grid;grid-template-columns:120px 1fr 80px;gap:12px 16px;align-items:center;font:20px var(--mono)}
+  .bars .lab{text-align:right} .bars .tr{height:30px;background:var(--chip-bg)} .bars .fl{height:100%;background:var(--accent-2);transition:width .35s ease}
+  .bars .fl.top{background:var(--accent)}
+  .btns{display:flex;gap:10px} .btns button{font:18px var(--mono);color:var(--ink);background:var(--bg-panel);border:1px solid var(--line);padding:9px 18px;cursor:pointer}
+  .btns button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+
+  /* flow */
+  .flow{display:flex;align-items:stretch;gap:0}
+  .flow .panel{flex:1;font-size:19px} .flow .ar{flex:0 0 38px;display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:26px}
+
+  /* tokens */
+  .toks{display:flex;flex-wrap:wrap;gap:6px;font:27px var(--mono)} .toks span{padding:7px 11px;border:1px solid var(--accent-2);background:var(--teal-bg)}
+  .toks span:nth-child(even){border-color:var(--accent);background:var(--stamp-bg)}
+
+  /* stacks */
+  .stack{display:flex;flex-direction:column;border:2px solid var(--line)}
+  .stack div{padding:0 18px;display:flex;align-items:center;justify-content:space-between;font-size:19px;border-bottom:1px solid var(--line)}
+  .stack div:last-child{border-bottom:0}
+  .row{display:flex;font:17px var(--mono);height:58px;border:1px solid var(--line)} .row div{display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line);padding:0 8px;text-align:center}
+  .row div:last-child{border-right:0} .hit{background:rgba(95,217,196,.24)} .miss{background:rgba(255,154,92,.24)}
+
+  /* slides with room to spare get larger text */
+  .roomy .panel{padding:26px 28px;font-size:23px} .roomy .panel h3{font-size:26px} .roomy ul.list.sm{gap:13px} .roomy ul.list.sm li{font-size:23px}
+  .roomy .flow .panel{padding:24px 20px;font-size:21px} .roomy td{padding:17px 18px;font-size:24px}
+  .roomy .tl{margin-top:70px} .roomy .tl div{font-size:21px;padding-top:34px} .roomy .tl .y{font-size:30px} .roomy .tl h3{font-size:23px}
+  .big ul.list{gap:27px;margin-top:14px} .big ul.list li{font-size:30px;padding-left:40px} .big ul.list li::before{width:14px;height:14px}
+  .tight pre{font-size:16.5px;line-height:1.48;padding:14px 20px}
+  .section .lede,.break .lede{max-width:800px} .break .ghost{font-size:300px;top:190px}
+
+  /* chrome */
+  .foot{position:absolute;left:72px;right:72px;bottom:18px;display:flex;align-items:center;gap:16px;font:14px var(--mono);color:var(--ink-dim)}
+  .foot button{width:32px;height:32px;border-radius:50%;background:var(--bg-panel);border:1px solid var(--line);color:var(--ink);font-size:16px;cursor:pointer}
+  .foot button:hover{border-color:var(--accent)} button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  #segs{display:flex;gap:6px;flex:1} #segs i{height:5px;background:var(--line);position:relative} #segs i b{position:absolute;inset:0;width:0;background:var(--accent)}
+  #count{min-width:68px;text-align:right}
+  #notes{position:absolute;left:0;right:0;bottom:0;background:#061423;border-top:2px solid var(--accent-2);padding:18px 72px 22px;font-size:20px;line-height:1.45;display:none;z-index:5}
+  #notes.on{display:block} #notes span{font:600 14px var(--mono);letter-spacing:.1em;color:var(--accent-2);display:block;margin-bottom:6px}
+  @media (prefers-reduced-motion:reduce){.slide,.bars .fl{transition:none}}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div id="stage">
+  <div id="deck"></div>
+  <div class="foot">
+    <button id="prev" aria-label="Previous slide">‹</button><button id="next" aria-label="Next slide">›</button>
+    <div id="segs"></div><span id="count"></span>
+  </div>
+  <div id="notes"></div>
+</div>
+
+<script>
+/* Keys: arrows / space = move, Home / End, F = fullscreen, N = speaker notes */
+const SEG = {
+  op:"Opening", a1:"Part A · How LLMs work", a2:"Part A · Models & the API", br:"Break",
+  b1:"Part B · Prompt engineering", b2:"Part B · Context engineering", lv:"Live build", wr:"Wrap-up"
+};
+
+function code(str){
+  const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const KW = /^(from|import|class|def|return|print|for|in|if|None|True|False)$/;
+  const re = /(#[^\n]*)|("""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*")|(\b\d+\.?\d*\b)|([A-Za-z_]\w*)/g;
+  let out = "", last = 0, m;
+  const w = (c,t) => `<span class="${c}">${esc(t)}</span>`;
+  while((m = re.exec(str))){
+    out += esc(str.slice(last, m.index));
+    out += m[1] ? w("c",m[1]) : m[2] ? w("s",m[2]) : m[3] ? w("n",m[3]) : KW.test(m[4]) ? w("k",m[4]) : esc(m[4]);
+    last = m.index + m[0].length;
+  }
+  return "<pre>" + out + esc(str.slice(last)) + "</pre>";
+}
+const list = (items, sm) => `<ul class="list${sm ? " sm" : ""}">${items.map(i => `<li>${i}</li>`).join("")}</ul>`;
+const bars = rows => `<div class="bars">${rows.map(([l,v,t],i) =>
+  `<div class="lab">${l}</div><div class="tr"><div class="fl${i ? "" : " top"}" style="width:${v}%"></div></div><div>${t}</div>`).join("")}</div>`;
+const card = (no,h,d,now) => `<div class="card${now ? " now" : ""}"><span class="no">${no}</span><h3>${h}</h3><div class="do">${d}</div></div>`;
+const layer = (no,h,t,now) => `<div class="layer${now ? " now" : ""}"><span class="no">${no}</span><span>${h}</span><span class="tg">${t}</span></div>`;
+
+const slides = [
+/* ================= OPENING (10 min) ================= */
+{seg:"op", kind:"title", note:"0:00. Welcome, names, one sentence each on what they build at work. Keep the round of names under 4 minutes.",
+ html:`<div class="kicker">Lecture 1 of 8</div><h1>Intro<br>to LLM</h1>
+ <p class="lede" style="margin-top:24px">How the model works, how to call it, and how to make it answer reliably.</p>
+ <div class="meta"><span>AI Engineering Course</span><span>Cohort 2 · "DDOS"</span><span>2 hours</span></div>`},
+
+{seg:"op", k:"Course map", t:"Eight lectures, one direction", note:"Point at the order: evaluation comes second on purpose. Everything after Lecture 2 gets measured.",
+ html:`<div class="four">
+ ${card("01","Intro to LLM","Your first LLM app",1)}${card("02","Evaluations","Rubric, baseline, judge")}${card("03","RAG I","Build the pipeline")}${card("04","RAG II","Measure and improve it")}
+ ${card("05","Tools, Workflows &amp; MCP","MCP server, Skill, workflow")}${card("06","Agents","From workflow to agent")}${card("07","Advanced &amp; Multi-Agent","A three-agent team")}${card("08","Demo Day","Present to an industry panel")}
+ </div><div class="take">Lectures 1 to 7 follow the same shape: concepts, break, deeper concepts, live build.</div>`},
+
+{seg:"op", k:"The project", t:"One system, seven layers", note:"Read from the bottom up. They start layer 1 tonight. Ask them to start thinking about a domain and documents they care about, since RAG in Lecture 3 needs a corpus.",
+ html:`<div class="layers">
+ ${layer("LAYER 7","A three-agent team with handoffs and memory","Multi-Agent")}
+ ${layer("LAYER 6","An agent with safety nets, tracing and a sandbox","Agents")}
+ ${layer("LAYER 5","Tools as an MCP server, a Skill, a workflow","Tools &amp; MCP")}
+ ${layer("LAYER 4","Hybrid search, reranking, query rewriting","RAG II")}
+ ${layer("LAYER 3","RAG over your own corpus, with citations","RAG I")}
+ ${layer("LAYER 2","A rubric, a human baseline, an automated judge","Evaluations")}
+ ${layer("LAYER 1","A hosted LLM call, grounded file Q&amp;A, a local model","You are here",1)}
+ </div><div class="take">Each layer has to beat the frozen baseline of the layer below it.</div>`},
+
+{seg:"op", kind:"roomy", k:"Mental-model shift", t:"From coding with AI to building with AI", note:"Everyone here has used a coding agent. The shift: the model is now a dependency in their own product, with odd properties.",
+ html:`<div class="cols"><div class="panel"><span class="tag">You already do this</span><h3>AI helps you write software</h3>
+ <p>You prompt an assistant, read the code it wrote, and fix what's wrong. You are the quality check.</p></div>
+ <div class="panel hot"><span class="tag">New in this course</span><h3>AI runs inside your software</h3><p>Your code calls the model thousands of times, and nobody reads each answer first.</p></div></div>
+ <div style="height:26px"></div><div class="three">
+ <div class="panel"><h3>It varies</h3>Same input, different output.</div><div class="panel"><h3>It costs</h3>Every call has a price.</div><div class="panel"><h3>It can be wrong</h3>Fluently, with no error raised.</div></div>`},
+
+{seg:"op", kind:"big", k:"By the end of today", t:"What you'll walk out with", note:"0:08. Move on by 0:10.",
+ html:list(["Explain <b>how an LLM produces text</b>, and why it sometimes invents things","Read an API call and know <b>what each part costs</b>","Decide when a <b>reasoning model</b> is worth paying for","Cut repeated cost with <b>prompt caching</b>","Write prompts and context <b>on purpose</b>, instead of by luck","Have <b>your own code</b> talking to a hosted model and to a local one"])},
+
+/* ================= PART A1 (~18 min) ================= */
+{seg:"a1", kind:"section", num:"A", note:"0:10. Part A runs until 0:50, this half until about 0:28.", k:"Part A · 40 minutes", t:"How LLMs actually work",
+ html:`<p class="lede">One simple loop, and the training that makes it useful.</p>`},
+
+{seg:"a1", kind:"roomy", k:"A brief history", t:"Sixty years in one line", note:"One minute. The only point that matters is the pace: fifty years to the transformer, then something new almost every year.",
+ html:`<div class="tl">
+ <div><span class="y">1966</span><h3>ELIZA</h3>A pattern-matching "therapist"</div>
+ <div><span class="y">2017</span><h3>Transformer</h3>"Attention Is All You Need"</div>
+ <div><span class="y">2018</span><h3>BERT</h3>Pre-train once, adapt to many tasks</div>
+ <div><span class="y">2020</span><h3>GPT-3</h3>Scale brings new abilities</div>
+ <div><span class="y">2022</span><h3>ChatGPT</h3>Everyone gets access</div>
+ <div><span class="y">2024</span><h3>Reasoning models</h3>Models that think before they answer</div></div>
+ <div class="take">Fifty years to get to the transformer. Less than ten from there to here.</div>`},
+
+{seg:"a1", kind:"roomy", k:"What GPT-3 changed", t:"One model per task became one model", note:"In-context learning is the idea to land. It is why prompting exists as a discipline at all.",
+ html:`<div class="cols"><div class="panel"><span class="tag">Before</span><h3>A model for every task</h3>${list(["Sentiment: collect labels, train","Classification: collect labels, train","Q&amp;A: collect labels, train"],1)}
+ <p class="dim" style="margin-top:14px">New task, new dataset, new training run.</p></div>
+ <div class="panel cool"><span class="tag">After · 175 billion parameters</span><h3>One model, described in words</h3>${list(["<b>In-context learning:</b> put examples in the prompt, no training","<b>Generalization:</b> one model handles many tasks"],1)}
+ <p class="dim" style="margin-top:14px">New task, new prompt.</p></div></div>
+ <div class="take">Scale didn't only make the model better at the same thing. It made new things possible.</div>`},
+
+{seg:"a1", k:"The core mechanism", t:"It predicts the next token", note:"Ask the room to complete the sentence before showing the bars. The numbers are illustrative.",
+ html:`<div class="cols wide-r"><div><p style="font-size:30px;line-height:1.4;margin-bottom:24px">"The cat sat on the <b>___</b>"</p>
+ ${list(["Read all the text so far","Score every possible next token","Pick one, append it, repeat"])}</div>
+ <div class="panel">${bars([["mat",62,".31"],["roof",24,".12"],["floor",18,".09"],["couch",14,".07"],["bed",10,".05"]])}
+ <p class="dim" style="margin-top:16px;font-size:18px">The rest is spread over thousands of other tokens. Illustrative numbers.</p></div></div>
+ <div class="take">Nothing in this loop checks whether the text is <b>true</b>. A likely sentence and a correct one look the same to it.</div>`},
+
+{seg:"a1", kind:"roomy", k:"Base models", t:"A raw model only autocompletes", note:"This is what you get after pre-training and before any alignment. Worth pausing on: obeying is trained in, not built in.",
+ html:`<div class="cols"><div class="panel"><span class="tag">You write</span><p style="font-size:25px">Write a poem about the sea.</p></div>
+ <div class="panel hot"><span class="tag">A base model might continue</span><p style="font-size:25px">Write a poem about the mountains. Write a poem about the desert. Write a poem about…</p></div></div>
+ <div style="height:28px"></div>${list(["It saw lists of writing prompts on the internet, so it <b>continues the list</b>","It continues the pattern. It doesn't obey the request."])}
+ <div class="take">Following instructions has to be taught. That's the next step.</div>`},
+
+{seg:"a1", kind:"roomy", k:"Alignment", t:"Teaching it to be an assistant", note:"SFT = Supervised Fine-Tuning. RLHF = Reinforcement Learning from Human Feedback. The 1.3B result is from the InstructGPT paper, 2022.",
+ html:`<div class="flow"><div class="panel"><span class="tag">Start</span><h3>Base model</h3>Knows a lot. Only autocompletes.</div><div class="ar">→</div>
+ <div class="panel cool"><span class="tag">SFT</span><h3>Imitate</h3>People write ideal answers. The model is trained to copy them.</div><div class="ar">→</div>
+ <div class="panel cool"><span class="tag">RLHF</span><h3>Prefer</h3>People rank answers. A reward model learns their taste and trains the LLM.</div><div class="ar">→</div>
+ <div class="panel hot"><span class="tag">Result</span><h3>Assistant</h3>Follows instructions and declines some.</div></div>
+ <div style="height:26px"></div>${list(["Ranking two answers is <b>easier than writing</b> a perfect one, so it scales better"])}
+ <div class="take">InstructGPT, 2022: people preferred the aligned <b>1.3B</b> model over the raw <b>175B</b> GPT-3.</div>`},
+
+{seg:"a1", kind:"roomy", k:"No free lunch", t:"Alignment has a cost", note:"Bridge to Lecture 2: 'better' depends on what you measure. 0:28, move to the API.",
+ html:`<div class="cols"><div class="panel cool"><span class="tag">What you gain</span>${list(["Follows instructions","Useful tone and format","Refuses some harmful requests"],1)}</div>
+ <div class="panel hot"><span class="tag">What you can lose</span>${list(["Some raw benchmark score","Some variety in the answers","Honest doubt: it can please you instead of correcting you"],1)}</div></div>
+ <div class="take">"Better" depends on what you measure. Lecture 2 is about choosing that measure yourself.</div>`},
+
+/* ================= PART A2 (~22 min) ================= */
+{seg:"a2", kind:"section", num:"A", k:"Part A · second half", t:"Models and the API", note:"0:28 to 0:50.", html:`<p class="lede">What you can choose, what you send, and what you pay.</p>`},
+
+{seg:"a2", kind:"roomy", k:"Types of LLMs", t:"Four kinds of model", note:"Most hosted flagships today are both chat and reasoning. The labels describe training stages more than separate products.",
+ html:`<table><tr><th>Type</th><th>What was added</th><th>Use it for</th></tr>
+ <tr><td><b>Base</b></td><td>Next-token training only</td><td>Fine-tuning, research</td></tr>
+ <tr><td><b>Instruct</b></td><td>SFT and RLHF</td><td>One input, one output: classify, extract</td></tr>
+ <tr><td><b>Chat</b></td><td>Turns and roles: system, user, assistant</td><td>User-facing apps</td></tr>
+ <tr><td><b>Reasoning</b></td><td>Trained to think before answering</td><td>Math, code, planning, multi-step work</td></tr></table>
+ <div class="take">Many current hosted models are chat <b>and</b> reasoning in one, with a dial for how much to think.</div>`},
+
+{seg:"a2", k:"Tokenization", t:"The model sees tokens, not words", note:"The split shown is illustrative; every provider has its own tokenizer. Ask how many r's are in strawberry.",
+ html:`<div class="toks" style="margin-bottom:26px"><span>Token</span><span>ization</span><span> breaks</span><span> straw</span><span>berry</span><span> into</span><span> pieces</span></div>
+ ${list(["A token is a word or a piece of a word. In English, about <b>¾ of a word</b> on average","<b>Prices and limits are counted in tokens</b>","Hebrew usually takes <b>more tokens per word</b> than English, so it costs more","Each provider splits differently: same text, different count","The model gets pieces, not letters. That's why spelling and counting letters trip it up"])}`},
+
+{seg:"a2", k:"The call", t:"Anatomy of an API call", note:"We use the OpenAI library pointed at Claude. The same shape works with many providers: change base_url, key and model. Vendors call this layer good for testing; for production features use the provider's own library.",
+ html:`<div class="cols wide-l">${code(`response = client.chat.completions.create(
+    model="claude-haiku-5-5",
+    messages=[
+        {"role": "system",
+         "content": "You are a concise tutor."},
+        {"role": "user",
+         "content": "What is a token?"},
+    ],
+    max_tokens=2000,
+)
+print(response.choices[0].message.content)
+print(response.usage)`)}
+ <div>${list(["<b>model</b>: ability, speed, price","<b>messages</b>: everything it knows about this request","<b>max_tokens</b>: a hard cap on output, thinking included","<b>usage</b>: the tokens you pay for"],0)}</div></div>
+ <div class="take">The API is <b>stateless</b>. A chat "remembers" only because you send the whole history again.</div>`},
+
+{seg:"a2", k:"Sampling", t:"Temperature: how adventurous the pick is", note:"Click the buttons. Important for the live build: current Claude models return an error for temperature below 1, so we try this on the local model.",
+ html:`<div class="cols wide-r"><div><div class="btns" style="margin-bottom:22px" id="tbtns"></div>
+ ${list(["<b>Low:</b> nearly always the top token. Good for extraction","<b>High:</b> flatter odds. More variety, more mistakes","Temperature 0 is <b>more repeatable</b>, not more truthful"])}</div>
+ <div class="panel" id="tbars"></div></div>
+ <div class="take">Many newer models <b>no longer let you set it</b>. Current Claude models reject values below 1, so you steer with the prompt instead.</div>`},
+
+{seg:"a2", k:"The window", t:"Everything shares one context window", note:"Anything not in the window does not exist for the model on this call.",
+ html:`<div class="cols"><div class="stack">
+ <div style="height:52px;background:var(--stamp-bg)">System prompt<span class="dim">rules</span></div>
+ <div style="height:58px">Tool definitions<span class="dim">Lecture 5</span></div>
+ <div style="height:88px;background:var(--teal-bg)">Retrieved documents<span class="dim">Lecture 3</span></div>
+ <div style="height:78px">Conversation history<span class="dim">grows every turn</span></div>
+ <div style="height:46px;background:var(--stamp-bg)">User message</div>
+ <div style="height:66px">Room for thinking and the answer</div></div>
+ <div>${list(["The <b>maximum tokens</b> in one call, input and output together","From about 200K tokens to <b>1M</b> on current large models","1M tokens is several long novels","Past the limit, the call fails or something gets cut"])}</div></div>
+ <div class="take">A big window is a limit, not a goal. Fitting in it doesn't mean the model uses it well.</div>`},
+
+{seg:"a2", k:"A real failure mode", t:"Lost in the middle", note:"The curve is a sketch of the effect from the 2023 'Lost in the Middle' paper, not measured data. Newer models are better at this, but it has not gone away.",
+ html:`<div class="cols wide-l"><div class="panel"><svg viewBox="0 0 580 290" width="100%" role="img" aria-label="Sketch: accuracy is high when the fact is at the start or end of the context and lower in the middle">
+ <line x1="50" y1="240" x2="560" y2="240" stroke="#a3bdd6"/><line x1="50" y1="20" x2="50" y2="240" stroke="#a3bdd6"/>
+ <path d="M60 50 C150 190,240 205,310 200 S480 150,550 70" fill="none" stroke="#ff9a5c" stroke-width="5"/>
+ <g fill="#a3bdd6" font-family="ui-monospace,monospace" font-size="16"><text x="50" y="268">start</text><text x="272" y="268">middle</text><text x="522" y="268">end</text>
+ <text x="22" y="185" transform="rotate(-90 22 185)">recall</text></g></svg><p class="dim" style="font-size:17px">Where the fact sits in the context. A sketch of the effect, not measured data.</p></div>
+ <div>${list(["Models recall the <b>start</b> and <b>end</b> best","Facts in the middle get missed","Rules go <b>first</b>, the question goes <b>last</b>","Send less, and there's less middle"])}</div></div>`},
+
+{seg:"a2", kind:"roomy", k:"New this round · Reasoning models", t:"Models that think before they answer", note:"It is the same next-token loop. The model just writes working-out tokens first. You usually see a summary or nothing at all, but you are billed for them.",
+ html:`<div class="flow" style="margin-bottom:26px"><div class="panel"><span class="tag">Input</span><h3>Your question</h3></div><div class="ar">→</div>
+ <div class="panel hot" style="flex:2.2"><span class="tag">Thinking tokens</span><h3>Plan, try, check, backtrack</h3>Usually hidden from you, or shown as a summary</div><div class="ar">→</div>
+ <div class="panel cool"><span class="tag">Output</span><h3>The answer</h3></div></div>
+ ${list(["The <b>same next-token loop</b>, trained with reinforcement learning to work a problem through first","You control it with an <b>effort</b> setting, from low to max","Thinking is billed as <b>output tokens</b>, even when you can't see it"])}
+ <div class="take">You're buying accuracy with time and money.</div>`},
+
+{seg:"a2", kind:"roomy", k:"Reasoning models", t:"When is thinking worth paying for?", note:"Ask the room to sort three of their own use cases into the columns. The honest answer is to measure, which is Lecture 2.",
+ html:`<div class="cols"><div class="panel cool"><span class="tag">Turn it up</span>${list(["Math, logic, multi-step analysis","Writing and debugging code","Planning what an agent does next","Being wrong is expensive"],1)}</div>
+ <div class="panel"><span class="tag">Keep it low</span>${list(["Classifying and tagging","Pulling fields out of text","Short chat replies where speed matters","The answer is already in the document"],1)}</div></div>
+ <div style="height:24px"></div>${list(["Give it the <b>goal and the constraints</b>. Skip the \"think step by step\" script","Raise effort only when your own tests show it helps"])}
+ <div class="take">More thinking won't supply a missing fact. For that you need the right context.</div>`},
+
+{seg:"a2", k:"Token economics", t:"Small prices, large multipliers", note:"Anthropic list prices, checked December 2026; recheck before teaching. Example: 2,000 input + 500 output tokens per turn. Haiku price is for prompts up to 100K tokens.",
+ html:`<table><tr><th>Model</th><th class="r">Input / 1M</th><th class="r">Output / 1M</th><th class="r">One turn</th><th class="r">5M turns</th></tr>
+ <tr><td>Claude Haiku 5.5</td><td class="r">$0.10</td><td class="r">$0.50</td><td class="r">$0.00045</td><td class="r"><b>$2,250</b></td></tr>
+ <tr><td>Claude Sonnet 5.6</td><td class="r">$2</td><td class="r">$10</td><td class="r">$0.009</td><td class="r"><b>$45,000</b></td></tr>
+ <tr><td>Claude Opus 5.6</td><td class="r">$4</td><td class="r">$20</td><td class="r">$0.018</td><td class="r"><b>$90,000</b></td></tr>
+ <tr><td>Claude Fable 5.2</td><td class="r">$8</td><td class="r">$40</td><td class="r">$0.036</td><td class="r"><b>$180,000</b></td></tr></table>
+ <p class="dim" style="font-size:18px;margin:12px 0 18px">One turn = 2,000 input + 500 output tokens. List prices, December 2026.</p>
+ ${list(["Output costs <b>5 times</b> as much as input here, and thinking counts as output","Start with the cheapest model that passes your tests"])}
+ <div class="take">The same feature costs <b>80 times</b> more or less depending on one string: <code>model=</code></div>`},
+
+{seg:"a2", k:"A real decision", t:"Open or closed models", note:"0:47. 'Open' usually means open weights: check the license. Hosted open models are the middle path. Then break at 0:50.",
+ html:`<table><tr><th></th><th>Closed: GPT, Claude, Gemini</th><th>Open weights: Llama, Qwen, DeepSeek</th></tr>
+ <tr><td class="dim">Ability</td><td>Usually strongest on hard tasks</td><td>Close behind, and enough for many tasks</td></tr>
+ <tr><td class="dim">Operations</td><td>They run it</td><td>You run it, or rent it hosted</td></tr>
+ <tr><td class="dim">Data</td><td>Leaves your system</td><td>Can stay on your machines</td></tr>
+ <tr><td class="dim">Risk</td><td>Lock-in, price changes, retirements</td><td>Hardware, maintenance, license terms</td></tr></table>
+ <div style="height:20px"></div><p class="lede" style="margin:0"><b>Four ways in:</b> the provider's API · a cloud service such as Bedrock · a hosted open model · your own hardware</p>
+ <div class="take">You'll run one of each today.</div>`},
+
+/* ================= BREAK ================= */
+{seg:"br", kind:"break", num:"10", k:"0:50 to 1:00", t:"Break", note:"Ask everyone to open a terminal, check their Python version and have the API key ready.",
+ html:`<p class="lede">Back in 10 minutes. Have your laptop, your editor and your API key ready.</p>`},
+
+/* ================= PART B1 (~15 min) ================= */
+{seg:"b1", kind:"section", num:"B", k:"Part B · 35 minutes", t:"Prompt engineering", note:"1:00 to 1:15.", html:`<p class="lede">The weights are frozen. The input is the part you control, and it's the cheapest thing to change.</p>`},
+
+{seg:"b1", k:"Zero-shot", t:"Start with a clear system prompt", note:"Zero-shot = instructions only, no examples. Compare the two prompts line by line.",
+ html:`<div class="cols"><div class="panel"><span class="tag">Vague</span><p style="font:19px/1.6 var(--mono)">You are a helpful assistant. Answer questions about insurance.</p></div>
+ <div class="panel cool"><span class="tag">Specific</span><p style="font:19px/1.6 var(--mono)">You answer customers' questions about their dental policy.<br>Use only the policy text provided.<br>Reply in at most 3 sentences, in the customer's language.<br>If the policy doesn't say, reply: "I can't find that in the policy."</p></div></div>
+ <div style="height:24px"></div>${list(["<b>Role, rules, format, and what to do when stuck</b>","Stable rules go in the system prompt. This request's data goes in the user message","<b>Recency:</b> after a long document, repeat the key instruction at the end"])}`},
+
+{seg:"b1", k:"The cheat sheet", t:"Six habits that pay off", note:"Do not read all six. Pick two and tell a story from your own work.",
+ html:`<div class="three" style="grid-auto-rows:1fr;flex:1">
+ <div class="panel"><h3>Say why</h3>"Short, because it's read aloud on a call" beats "be short".</div>
+ <div class="panel"><h3>Allow "I don't know"</h3>Without a way out, the model guesses.</div>
+ <div class="panel"><h3>Mark the sections</h3>Put data between clear markers so it isn't read as instructions.</div>
+ <div class="panel"><h3>Instruction, data, reminder</h3>After long data, state the task again.</div>
+ <div class="panel"><h3>Use meaningful labels</h3><code>"inconsistent"</code> tells the model more than <code>3</code>.</div>
+ <div class="panel"><h3>Say what to do</h3>"Write in plain prose" works better than "don't use bullets".</div></div>`},
+
+{seg:"b1", k:"Few-shot", t:"Show it, don't describe it", note:"Point out that the examples cover different labels and an edge case. Dynamic example selection is RAG applied to examples, a teaser for Lecture 3.",
+ html:`<div class="cols">${code(`Classify the support message.
+
+Message: "I was charged twice"
+Label: billing
+
+Message: "The app closes on login"
+Label: bug
+
+Message: "asdf"
+Label: unclear
+
+Message: "Can I pay yearly?"
+Label:`)}
+ <div>${list(["A few examples fix <b>format and borderline cases</b> faster than more rules","Cover the <b>variety</b> you expect, including the odd ones","Similar examples <b>bias</b> the output: five \"billing\" examples give you a billing machine","Too many to fit? <b>Look up the closest ones</b> for each request"])}</div></div>`},
+
+{seg:"b1", kind:"roomy", k:"Chain-of-thought", t:"\"Think step by step\", then and now", note:"Many students learned this trick from blog posts. It still helps small and local models, which they will run today.",
+ html:`<div class="cols"><div class="panel"><span class="tag">Models without built-in reasoning</span><h3>You ask for the steps</h3>${list(["\"Work through it step by step, then answer\"","Clear gains on math and logic","Still useful for small local models"],1)}</div>
+ <div class="panel cool"><span class="tag">Reasoning models</span><h3>It's built in</h3>${list(["They already do it","A step-by-step script can get in the way","Set the effort level instead"],1)}</div></div>
+ <div class="take">Written reasoning is not proof of how the model got there. Check the <b>answer</b>.</div>`},
+
+{seg:"b1", kind:"tight", k:"Structured output", t:"Turn a chatbot into a component", note:"1:12. Two levels: asking for JSON in the prompt can fail; a schema enforced by the API is much safer. It can still be cut off by max_tokens, so handle errors.",
+ html:`<div class="cols wide-l">${code(`from pydantic import BaseModel
+
+class Answer(BaseModel):
+    answer: str
+    quote: str
+    found: bool
+
+resp = client.chat.completions.parse(
+    model="claude-haiku-5-5",
+    messages=messages,
+    response_format=Answer,
+)
+result = resp.choices[0].message.parsed
+print(result.found, result.quote)`)}
+ <div>${list(["Asking for JSON in the prompt <b>usually</b> works","Sending a <b>schema</b> makes the API enforce the shape","<b>Pydantic</b> gives your code typed fields","Still handle refusals and cut-off answers"])}</div></div>
+ <div class="take">A schema guarantees the <b>shape</b>. It doesn't guarantee the content is right.</div>`},
+
+/* ================= PART B2 (~20 min) ================= */
+{seg:"b2", kind:"section", num:"B", k:"Part B · second half", t:"Context engineering", note:"1:15 to 1:35.", html:`<p class="lede">Prompt engineering picks the words. Context engineering picks everything the model sees.</p>`},
+
+{seg:"b2", kind:"roomy", k:"A filing system", t:"Static and dynamic context", note:"The order here is the setup for caching two slides later: stable first, changing last.",
+ html:`<div class="cols"><div class="panel cool"><span class="tag">Static · the same on every call</span>${list(["System prompt: role and rules","Tool definitions","Output format","Fixed examples"],1)}</div>
+ <div class="panel hot"><span class="tag">Dynamic · built per request</span>${list(["Retrieved documents","Conversation history","Facts about this user","The user's message"],1)}</div></div>
+ <div style="height:26px"></div>${list(["Put <b>static first, dynamic last</b>. You'll see why in two slides","A prompt is a string you write. Context is something your <b>code assembles</b> on every request"])}`},
+
+{seg:"b2", kind:"roomy", k:"The core principle", t:"More context is not better context", note:"Often called context rot: as the token count rises, recall gets less reliable. It is gradual, not a cliff.",
+ html:`<div class="cols wide-l"><div>${list(["Every token <b>costs money</b> and <b>competes for attention</b>","As the context grows, recall gets less reliable, well before the window is full","Irrelevant text does harm: the model tries to use it","Old, wrong turns in the history keep steering new answers"])}</div>
+ <div class="panel hot"><span class="tag">Before you add something, ask</span><p style="font-size:25px;line-height:1.45">Would the answer get worse if I left this out?</p></div></div>
+ <div class="take">Aim for the <b>smallest</b> set of tokens that still gives the right answer.</div>`},
+
+{seg:"b2", k:"New this round · Prompt caching", t:"Don't pay full price for the same text", note:"The cache matches from the very first token. A single changed character ends the match there. The classic bug is a timestamp at the top of the system prompt.",
+ html:`<p class="lede" style="margin-bottom:12px">The provider stores the work done on the <b>start</b> of your prompt. The next call that begins with exactly the same tokens reuses it.</p>
+ <p style="font-size:19px;margin-bottom:6px" class="t">Stable first: the long part is reused</p>
+ <div class="row"><div class="hit" style="flex:2">rules</div><div class="hit" style="flex:4">document</div><div class="miss" style="flex:1.4">question</div></div>
+ <p style="font-size:19px;margin:16px 0 6px"><b>Date at the top: nothing is reused</b></p>
+ <div class="row"><div class="miss" style="flex:1.2">date + time</div><div class="miss" style="flex:2">rules</div><div class="miss" style="flex:4">document</div><div class="miss" style="flex:1.4">question</div></div>
+ <div style="height:22px"></div>${list(["Matching runs from the first token and <b>stops at the first difference</b>","Keep the model, tools and system prompt fixed during a conversation","It changes cost and speed, not the answer you'd get"],1)}
+ <div class="take">Good order for attention and good order for caching agree: rules first, question last.</div>`},
+
+{seg:"b2", kind:"tight", k:"Prompt caching", t:"What it saves", note:"Math: 1,000 calls x 10,000 tokens x $2/1M = $20. Cached: one write at $2.50/1M = $0.025, plus 999 reads at $0.10/1M = $1.00. Counts the shared prefix only. Needs Anthropic's own library: the OpenAI-compatible endpoint does not support caching. Prices checked December 2026.",
+ html:`<div class="cols wide-l">${code(`import anthropic
+client = anthropic.Anthropic()
+
+resp = client.messages.create(
+    model="claude-sonnet-5-6",
+    max_tokens=2000,
+    system=[{
+        "type": "text",
+        "text": RULES + DOCUMENT,
+        "cache_control": {"type": "ephemeral"},
+    }],
+    messages=[{"role": "user", "content": question}],
+)
+print(resp.usage.cache_read_input_tokens)`)}
+ <div class="panel"><span class="tag">10,000 shared tokens · 1,000 calls</span>
+ <div class="bars" style="grid-template-columns:78px 1fr 82px;margin:16px 0"><div class="lab">none</div><div class="tr"><div class="fl top" style="width:100%"></div></div><div>$20.00</div><div class="lab">cached</div><div class="tr"><div class="fl" style="width:5.1%"></div></div><div>$1.02</div></div>
+ ${list(["First call pays 1.25x to store it","Later calls read it at 0.05x to 0.1x","Expires after 5 idle minutes","Minimum 512 tokens on these models"],1)}</div></div>
+ <div class="take">Check <code>cache_read_input_tokens</code>. If it stays at <b>0</b>, something near the top keeps changing.</div>`},
+
+{seg:"b2", kind:"roomy", k:"Grounding and abstention", t:"Give it the source, and a way to say no", note:"This is exactly what the live build and the assignment do. Code can check the quote: is this string really in the document?",
+ html:`<div class="three"><div class="panel cool"><span class="tag">1 · Ground</span><h3>Answer only from this</h3>Put the document in the context and forbid outside knowledge.</div>
+ <div class="panel cool"><span class="tag">2 · Cite</span><h3>Quote the passage</h3>A quote can be checked, by a person or by code.</div>
+ <div class="panel cool"><span class="tag">3 · Abstain</span><h3>Say it's not there</h3>One fixed sentence your code can recognize.</div></div>
+ <div style="height:26px"></div>${code(`if result.found and result.quote not in document:
+    print("Warning: this quote is not in the document")`)}
+ <div class="take">This cuts invented answers sharply, but not to zero. In Lecture 2 you'll measure what's left.</div>`},
+
+{seg:"b2", kind:"roomy", k:"The whole picture", t:"What happens on every request", note:"1:33. Name the lectures that fill in each step. Then go to the live build at 1:35.",
+ html:`<div class="flow"><div class="panel"><h3>Load</h3>System prompt and tools</div><div class="ar">→</div><div class="panel"><h3>Retrieve</h3>Documents that match</div><div class="ar">→</div>
+ <div class="panel"><h3>Trim</h3>History to what matters</div><div class="ar">→</div><div class="panel"><h3>Add</h3>The user's message</div><div class="ar">→</div><div class="panel hot"><h3>Check</h3>Count tokens, then call</div></div>
+ <div style="height:28px"></div><h3>Long conversation? Three ways to trim the history</h3>
+ <div class="three"><div class="panel"><b>Window</b><br>Keep the last N turns</div><div class="panel"><b>Summarize</b><br>Compress the old turns</div><div class="panel"><b>Retrieve</b><br>Fetch only relevant turns</div></div>
+ <div class="take">The rest of the course fills in this pipeline, one box at a time.</div>`},
+
+/* ================= LIVE BUILD (20 min) ================= */
+{seg:"lv", kind:"section", num:"C", k:"Live build · 20 minutes", t:"Your first LLM app", note:"1:35 to 1:55. Have the finished scripts open in a second window in case the network or a key fails. Download the local model before class (about 1 GB).",
+ html:`<p class="lede">A hosted call, a tool that refuses to invent, and a model running on your own laptop.</p>`},
+
+{seg:"lv", k:"Step 1 · 4 minutes", t:"Say hello", note:"Everyone runs this one. Common failures: key not exported in this terminal, wrong virtual environment. Never paste a key into the code.",
+ html:`${code(`import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.anthropic.com/v1/",
+    api_key=os.environ["ANTHROPIC_API_KEY"],
+)
+resp = client.chat.completions.create(
+    model="claude-haiku-5-5",
+    messages=[{"role": "user", "content": "Say hello in one sentence."}],
+)
+print(resp.choices[0].message.content)
+print(resp.usage)`)}
+ <div class="take">The OpenAI library, talking to Claude. Switching provider means a new <code>base_url</code>, key and model name.</div>`},
+
+{seg:"lv", kind:"roomy", k:"Step 2 · 4 minutes", t:"Now engineer it", note:"Run each version twice. Let students guess the result before you press Enter.",
+ html:`<p class="lede">Change one thing at a time and watch what happens.</p>
+ <div class="three"><div class="panel"><span class="tag">Change 1</span><h3>Add a system prompt</h3>Give it a role and a length limit. Ask the same question again.</div>
+ <div class="panel"><span class="tag">Change 2</span><h3>Add a schema</h3>Get an <code>Answer</code> object back and print one field.</div>
+ <div class="panel"><span class="tag">Change 3</span><h3>Swap the model</h3>Haiku to Sonnet. Compare the answer, the wait and <code>usage</code>.</div></div>
+ <div class="take">One change at a time is the habit behind every experiment in this course.</div>`},
+
+{seg:"lv", k:"Step 3 · 7 minutes", t:"A Q&A tool that won't invent", note:"Use exercises/file_qa.py with sample_policy.md. In the file: how many cleanings per year? Not in the file: the phone number. Sounds related: braces for adults (the policy only mentions children under 18). The third is the real test.",
+ html:`<div class="cols wide-l">${code(`SYSTEM = """Answer only from the document.
+Quote the exact passage you used.
+If the answer isn't there, reply exactly:
+I can't find that in the document."""
+
+document = open(path, encoding="utf-8").read()
+
+user = f"""--- DOCUMENT START ---
+{document}
+--- DOCUMENT END ---
+
+Question: {question}"""`)}
+ <div><h3>Ask three questions</h3>${list(["One the file <b>answers</b>","One it clearly <b>doesn't</b>","One that <b>sounds related</b> but isn't covered"])}
+ <p class="dim" style="font-size:20px;line-height:1.45;margin-top:18px">Rules first, document in the middle between markers, question last.</p></div></div>
+ <div class="take">The third question is the real test. Did it refuse?</div>`},
+
+{seg:"lv", k:"Step 4 · 5 minutes", t:"Run a model on your own laptop", note:"This is where temperature can be shown for real. The model is tiny, so expect weak answers. The first run downloads about 1 GB.",
+ html:`<div class="cols wide-l">${code(`from transformers import pipeline
+
+pipe = pipeline("text-generation",
+                model="Qwen/Qwen2.5-0.5B-Instruct")
+
+chat = [{"role": "user",
+         "content": "Name a cafe for cats."}]
+
+for t in (0.2, 1.5):
+    out = pipe(chat, max_new_tokens=40,
+               do_sample=True, temperature=t)
+    print(t, out[0]["generated_text"][-1]["content"])`)}
+ <div>${list(["No API key and no bill per call","Nothing you type leaves the laptop","Here you <b>can</b> set the temperature","Slower and weaker: this model is tiny on purpose"])}</div></div>
+ <div class="take">Hosted or local: which would you use for medical records? For a hard coding task?</div>`},
+
+/* ================= WRAP-UP (5 min) ================= */
+{seg:"wr", kind:"big", k:"Remember these", t:"Five things to keep", note:"1:55.",
+ html:list(["An LLM <b>predicts the next token</b>. Fluent and true are different things","<b>Tokens are the currency</b> of cost, limits and attention","<b>Reasoning</b> buys accuracy with time and money. Use it where it pays","<b>Static first, dynamic last</b>, for attention and for caching","Ground it, make it quote, and <b>let it say \"I can't find that\"</b>"])},
+
+{seg:"wr", k:"Assignment 1", t:"Your first LLM app", note:"Mention where to submit and when. Reflections matter: they are the first entries in the project's lab notebook.",
+ html:`<div class="three"><div class="panel"><span class="tag">Part 1</span><h3>First API call</h3>Then add a system prompt and typed output, one change at a time.</div>
+ <div class="panel hot"><span class="tag">Part 2 · the main part</span><h3>Grounded file Q&amp;A</h3>Answers only from a file you choose, quotes the passage, and refuses to invent.</div>
+ <div class="panel"><span class="tag">Part 3</span><h3>A local model</h3>Run an open model on your machine and compare it with the hosted one.</div></div>
+ <div style="height:26px"></div>${list(["Submit: <code>hello_llm.py</code>, <code>file_qa.py</code>, <code>local_llm.py</code>, <code>reflections.md</code>","Push it to <b>one repo you'll keep</b> for the whole course","Keep API keys out of the repo"])}
+ <div class="take">This is layer 1. Everything after it gets built on top.</div>`},
+
+{seg:"wr", k:"Next lecture · Evaluations", t:"It works. But is it any good?", note:"2:00. Close with the question and leave this slide up for Q&A.",
+ html:`${code(`assert answer == "expected"   # won't work on a system that varies`)}
+ <div style="height:28px"></div>${list(["How do you test something that answers <b>differently every time</b>?","Rubrics, a human-scored baseline, and an <b>LLM as a judge</b>","Bring your Q&amp;A tool. You'll need its <b>bad</b> answers"])}
+ <div class="take" style="font-size:30px;text-align:center;font-family:var(--display)">Questions?</div>`},
+];
+
+/* ---------- render ---------- */
+const $ = id => document.getElementById(id);
+$("deck").innerHTML = slides.map((s,i) => `<section class="slide ${s.kind || ""}" aria-label="Slide ${i+1}">
+  <div class="head"><span>${SEG[s.seg]}</span><span>Lecture 1 · Intro to LLM</span></div>
+  ${s.num ? `<div class="ghost">${s.num}</div>` : ""}
+  <div class="main">${s.k ? `<div class="kicker">${s.k}</div>` : ""}${s.t ? `<h2>${s.t}</h2>` : ""}${s.html}</div></section>`).join("");
+const els = [...document.querySelectorAll(".slide")];
+const segKeys = Object.keys(SEG).map(k => ({k, from:slides.findIndex(s => s.seg===k), n:slides.filter(s => s.seg===k).length}));
+$("segs").innerHTML = segKeys.map(s => `<i style="flex:${s.n}" title="${SEG[s.k]}"><b></b></i>`).join("");
+const fills = [...document.querySelectorAll("#segs b")];
+
+let cur = 0;
+function show(n){
+  cur = Math.max(0, Math.min(slides.length-1, n));
+  els.forEach((e,i) => e.classList.toggle("active", i===cur));
+  segKeys.forEach((s,i) => fills[i].style.width = Math.max(0, Math.min(1, (cur-s.from+1)/s.n))*100 + "%");
+  $("count").textContent = `${cur+1} / ${slides.length}`;
+  $("notes").innerHTML = `<span>SPEAKER NOTES · N TO HIDE</span>${slides[cur].note || ""}`;
+  history.replaceState(null, "", "#" + (cur+1));
+}
+function fit(){
+  const s = Math.min(innerWidth/1280, innerHeight/720);
+  $("stage").style.transform = `scale(${s}) translate(-50%,-50%)`;
+}
+addEventListener("resize", fit); fit();
+$("prev").onclick = () => show(cur-1);
+$("next").onclick = () => show(cur+1);
+addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const onButton = e.target.tagName === "BUTTON";
+  if (["ArrowRight","PageDown"].includes(e.key) || (e.key===" " && !onButton)){ e.preventDefault(); show(cur+1); }
+  else if (["ArrowLeft","PageUp"].includes(e.key)){ e.preventDefault(); show(cur-1); }
+  else if (e.key==="Home") show(0);
+  else if (e.key==="End") show(slides.length-1);
+  else if (e.key.toLowerCase()==="n") $("notes").classList.toggle("on");
+  else if (e.key.toLowerCase()==="f") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+});
+let tx = 0;
+addEventListener("touchstart", e => tx = e.changedTouches[0].clientX, {passive:true});
+addEventListener("touchend", e => { const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) show(cur + (d<0 ? 1 : -1)); }, {passive:true});
+addEventListener("hashchange", () => show((parseInt(location.hash.slice(1)) || 1) - 1));
+
+/* ---------- temperature demo: p^(1/T), renormalised over the five words shown ---------- */
+const base = [["mat",.31],["roof",.12],["floor",.09],["couch",.07],["bed",.05]];
+function temp(T){
+  const w = base.map(([,p]) => T===0 ? 0 : Math.pow(p, 1/T));
+  if (T===0) w[0] = 1;
+  const sum = w.reduce((a,b) => a+b);
+  $("tbars").innerHTML = bars(base.map(([l],i) => [l, w[i]/sum*100, Math.round(w[i]/sum*100)+"%"])) +
+    `<p class="dim" style="margin-top:16px;font-size:18px">"The cat sat on the ___", counting only these five words.</p>`;
+  document.querySelectorAll("#tbtns button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.t===T));
+}
+$("tbtns").innerHTML = [0,.5,1,2].map(t => `<button data-t="${t}">T = ${t}</button>`).join("");
+$("tbtns").onclick = e => { if (e.target.dataset.t) temp(+e.target.dataset.t); };
+temp(1);
+
+show((parseInt(location.hash.slice(1)) || 1) - 1);
+</script>
+</body>
+</html>
