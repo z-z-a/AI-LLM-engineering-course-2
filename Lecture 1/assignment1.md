@@ -144,7 +144,7 @@ python file_qa.py insurance.md "Does my insurance cover glasses for kids?"
 2. One the file clearly doesn't cover → "I can't find that in the document."
 3. One that **sounds related** but isn't covered → it should still refuse. This is the real test.
 
-**Save the results.** Put your three questions, the answers you got, and whether each was right in `reflections.md`. Keep any **bad** answers: you'll use them in Lecture 2.
+**Save the results.** Put your three questions, the answers you got, and whether each was right in `reflections.md`. Keep any **bad** answers too: Lecture 2 is about measuring exactly that.
 
 ✅ **Done when:** answers come with a quote that passes your check, and you've tried all three kinds of question and recorded what happened, including any failures.
 
